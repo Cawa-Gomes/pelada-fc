@@ -5,10 +5,12 @@ on:
     branches:
       - main
       - master
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android-apk:
@@ -18,6 +20,8 @@ jobs:
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar Node.js 22
         uses: actions/setup-node@v4
@@ -59,6 +63,22 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Aplicar versão do app no Android
+        run: |
+          node --input-type=module -e '
+          import fs from "node:fs";
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const ver = (pkg.version || "1.0.0").replace(/^v/, "");
+          const parts = ver.split(".").map((n) => parseInt(n, 10) || 0);
+          const code = (parts[0] || 1) * 10000 + (parts[1] || 0) * 100 + (parts[2] || 0);
+          const p = "android/app/build.gradle";
+          let txt = fs.readFileSync(p, "utf8");
+          txt = txt.replace(/versionCode\s+\d+/, `versionCode ${code}`);
+          txt = txt.replace(/versionName\s+"[^"]*"/, `versionName "${ver}"`);
+          fs.writeFileSync(p, txt, "utf8");
+          console.log(`Android version set to ${ver} (code ${code})`);
+          '
+
       - name: Aplicar ícone e tela inicial personalizados
         run: |
           if [ -f "resources/icon.png" ]; then
@@ -93,9 +113,34 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk Pelada-FC.apk
           ls -lh Pelada-FC.apk
 
-      - name: Publicar Pelada-FC.apk para download
+      - name: Publicar Pelada-FC.apk como Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Pelada-FC-APK
           path: Pelada-FC.apk
           retention-days: 30
+
+      - name: Publicar GitHub Release com o APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          APK_FILE="Pelada-FC-${TAG}.apk"
+          cp Pelada-FC.apk "$APK_FILE"
+          NOTES="$(git tag -l --format='%(contents)' "$TAG")"
+          if [ -z "$NOTES" ]; then
+            NOTES="Release ${TAG} do Pelada FC com APK Android pronto para download e teste."
+          fi
+          LATEST_TAG="$(git tag -l 'v*' --sort=-v:refname | head -n 1)"
+          if [ "$TAG" = "$LATEST_TAG" ]; then
+            LATEST_FLAG="--latest"
+          else
+            LATEST_FLAG="--latest=false"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" --clobber
+            gh release edit "$TAG" --title "Pelada FC ${TAG}" --notes "$NOTES" "$LATEST_FLAG"
+          else
+            gh release create "$TAG" "$APK_FILE" --title "Pelada FC ${TAG}" --notes "$NOTES" "$LATEST_FLAG"
+          fi
