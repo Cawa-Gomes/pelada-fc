@@ -14,6 +14,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContextObject';
+import { useBackHandler } from '../context/backHooks';
 import { POSITIONS } from '../utils/formatters';
 
 const Auth = () => {
@@ -41,6 +42,18 @@ const Auth = () => {
   const [groupCode, setGroupCode] = useState(inviteCodeFromUrl || '');
   const [position, setPosition] = useState('');
   const [error, setError] = useState('');
+
+  useBackHandler(mode === 'login', () => {
+    setMode('signup');
+    setError('');
+    return true;
+  });
+
+  useBackHandler(mode === 'signup' && signupFlow === 'join' && !hasInvite, () => {
+    setSignupFlow('create');
+    setError('');
+    return true;
+  });
 
   const invitedGroup = useMemo(() => {
     if (!groupCode.trim()) return null;
@@ -79,13 +92,7 @@ const Auth = () => {
   };
 
   return (
-    <div
-      className="app-shell"
-      style={{
-        justifyContent: 'center',
-        padding: '28px 16px 40px',
-      }}
-    >
+    <div className="app-shell auth-shell">
       {/* Hero Brand */}
       <div style={{ textAlign: 'center', marginBottom: 24 }}>
         <div

@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContextObject';
+import { useBackHandler } from '../context/backHooks';
 import { POSITIONS, POSITION_META } from '../utils/formatters';
 import { compressProfileImage } from '../utils/image';
 import { buildInviteUrl } from '../utils/storage';
@@ -45,6 +46,16 @@ const Profile = () => {
   const [groupNameDraft, setGroupNameDraft] = useState(currentGroup?.name || 'Pelada FC');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  useBackHandler(editingGroupName, () => {
+    setEditingGroupName(false);
+    return true;
+  });
+
+  useBackHandler(isEditing, () => {
+    setIsEditing(false);
+    return true;
+  });
 
   const inviteUrl = useMemo(
     () => buildInviteUrl(currentGroup?.code || ''),
@@ -527,4 +538,4 @@ const Profile = () => {
   );
 };
 
-export default Profile;
+export default React.memo(Profile);

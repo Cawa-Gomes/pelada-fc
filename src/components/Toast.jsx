@@ -1,9 +1,9 @@
 import React from 'react';
 import { CheckCircle2, Info, AlertCircle } from 'lucide-react';
-import { useAppContext } from '../context/AppContextObject';
+import { useToastState } from '../context/toastHooks';
 
 const Toast = () => {
-  const { toast } = useAppContext();
+  const toast = useToastState();
   if (!toast) return null;
 
   const isError = toast.tone === 'error';
@@ -28,4 +28,4 @@ const Toast = () => {
   );
 };
 
-export default Toast;
+export default React.memo(Toast);

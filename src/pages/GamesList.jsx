@@ -15,6 +15,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContextObject';
+import { useBackHandler } from '../context/backHooks';
 import {
   isGamePast,
   parseGameDateTime,
@@ -45,6 +46,21 @@ const GamesList = () => {
   const [price, setPrice] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
+
+  useBackHandler(tab === 'history', () => {
+    setTab('upcoming');
+    return true;
+  });
+
+  useBackHandler(showCreateModal, () => {
+    setShowCreateModal(false);
+    return true;
+  });
+
+  useBackHandler(Boolean(selectedGameId), () => {
+    setSelectedGameId(null);
+    return true;
+  });
 
   const { upcomingGames, pastGames } = useMemo(() => {
     const upcoming = [];
@@ -575,4 +591,4 @@ const GamesList = () => {
   );
 };
 
-export default GamesList;
+export default React.memo(GamesList);

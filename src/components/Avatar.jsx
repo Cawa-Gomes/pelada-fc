@@ -34,4 +34,4 @@ const Avatar = ({ user, size = 38, highlight = false, muted = false }) => {
   );
 };
 
-export default Avatar;
+export default React.memo(Avatar);

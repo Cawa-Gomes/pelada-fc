@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { AppContext } from './AppContextObject';
+import { useToast } from './toastHooks';
 import {
   DB_STORAGE_KEY,
   loadDatabase,
@@ -20,18 +21,7 @@ export const AppProvider = ({ children }) => {
   const [sessionUserId, setSessionUserId] = useState(() =>
     loadSessionUserId(Boolean(getInviteCodeFromUrl()))
   );
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
-
-  const showToast = useCallback((message, tone = 'success') => {
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    setToast({ id: Date.now(), message, tone });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3200);
-  }, []);
+  const { showToast } = useToast();
 
   // Persist DB changes and keep multiple browser tabs in sync
   const updateDb = useCallback((updater) => {
@@ -57,12 +47,6 @@ export const AppProvider = ({ children }) => {
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
   }, []);
 
   const currentUser = useMemo(() => {
@@ -627,7 +611,6 @@ export const AppProvider = ({ children }) => {
       notifications,
       unreadCount,
       inviteCodeFromUrl,
-      toast,
       showToast,
       findGroupByCode,
       registerAndCreateGroup,
@@ -656,7 +639,6 @@ export const AppProvider = ({ children }) => {
       notifications,
       unreadCount,
       inviteCodeFromUrl,
-      toast,
       showToast,
       findGroupByCode,
       registerAndCreateGroup,

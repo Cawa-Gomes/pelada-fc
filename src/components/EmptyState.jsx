@@ -62,4 +62,4 @@ const EmptyState = ({ variant = 'soccer', title, description, action }) => {
   );
 };
 
-export default EmptyState;
+export default React.memo(EmptyState);

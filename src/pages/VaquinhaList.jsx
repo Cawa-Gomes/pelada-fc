@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useAppContext } from '../context/AppContextObject';
+import { useBackHandler } from '../context/backHooks';
 import {
   formatCurrency,
   parseCurrencyInput,
@@ -65,6 +66,21 @@ const VaquinhaList = () => {
   const [contribAmount, setContribAmount] = useState('');
   const [contribNote, setContribNote] = useState('');
   const [contribError, setContribError] = useState('');
+
+  useBackHandler(filter !== 'all', () => {
+    setFilter('all');
+    return true;
+  });
+
+  useBackHandler(showCreateModal, () => {
+    setShowCreateModal(false);
+    return true;
+  });
+
+  useBackHandler(Boolean(fundTarget), () => {
+    setFundTarget(null);
+    return true;
+  });
 
   const stats = useMemo(() => {
     const active = caixinhas.filter((c) => !c.completed);
@@ -310,7 +326,7 @@ const VaquinhaList = () => {
                   <div className="progress-track">
                     <div
                       className="progress-fill"
-                      style={{ width: `${pct}%` }}
+                      style={{ transform: `scaleX(${pct / 100})` }}
                     />
                   </div>
 
@@ -622,4 +638,4 @@ const VaquinhaList = () => {
   );
 };
 
-export default VaquinhaList;
+export default React.memo(VaquinhaList);

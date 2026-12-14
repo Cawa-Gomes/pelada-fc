@@ -9,6 +9,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useAppContext } from '../context/AppContextObject';
+import { useBackHandler } from '../context/backHooks';
 import {
   formatGameDateShort,
   formatCurrency,
@@ -40,6 +41,11 @@ const PaymentsList = () => {
     () => games.filter((g) => !isGamePast(g.date, g.time)).length,
     [games]
   );
+
+  useBackHandler(filter === 'all' && upcomingCount > 0 && upcomingCount < games.length, () => {
+    setFilter('upcoming');
+    return true;
+  });
 
   return (
     <div>
@@ -217,7 +223,7 @@ const PaymentsList = () => {
                   <div className="progress-track">
                     <div
                       className={`progress-fill ${allPaid ? '' : 'amber'}`}
-                      style={{ width: `${pct}%` }}
+                      style={{ transform: `scaleX(${pct / 100})` }}
                     />
                   </div>
                 </div>
@@ -318,4 +324,4 @@ const PaymentsList = () => {
   );
 };
 
-export default PaymentsList;
+export default React.memo(PaymentsList);
