@@ -1,0 +1,91 @@
+name: Build Pelada FC APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    name: Compilar APK Android (Pelada FC)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configurar Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências do projeto
+        run: npm install --no-audit --no-fund
+
+      - name: Instalar Capacitor Android
+        run: npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+      - name: Gerar build de produção (Vite)
+        run: npm run build
+
+      - name: Criar e sincronizar projeto Android (Capacitor)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Aplicar ícone e tela inicial personalizados
+        run: |
+          if [ -f "resources/icon.png" ]; then
+            npx --yes @capacitor/assets generate --android \
+              --iconBackgroundColor '#0a0f0a' \
+              --iconBackgroundColorDark '#0a0f0a' \
+              --splashBackgroundColor '#0a0f0a' \
+              --splashBackgroundColorDark '#0a0f0a' || true
+          fi
+
+      - name: Aplicar tema escuro na barra do Android
+        run: |
+          python3 -c '
+          from pathlib import Path
+          p = Path("android/app/src/main/res/values/styles.xml")
+          if p.exists():
+              txt = p.read_text(encoding="utf-8")
+              snippet = "        <item name=\"android:statusBarColor\">#0a0f0a</item>\n        <item name=\"android:navigationBarColor\">#0a0f0a</item>\n        <item name=\"android:windowBackground\">#0a0f0a</item>"
+              if "android:statusBarColor" not in txt and "</style>" in txt:
+                  txt = txt.replace("</style>", snippet + "\n    </style>")
+                  p.write_text(txt, encoding="utf-8")
+          '
+
+      - name: Compilar APK Debug com Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Preparar Pelada-FC.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Pelada-FC.apk
+          ls -lh Pelada-FC.apk
+
+      - name: Publicar Pelada-FC.apk para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pelada-FC-APK
+          path: Pelada-FC.apk
+          retention-days: 30

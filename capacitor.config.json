@@ -1,0 +1,12 @@
+{
+  "appId": "com.peladafc.app",
+  "appName": "Pelada FC",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0a0f0a",
+    "allowMixedContent": true
+  }
+}
