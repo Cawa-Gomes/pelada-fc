@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { ToastProvider } from './context/ToastContext';
 import { useToast } from './context/toastHooks';
 import { BackNavigationProvider } from './context/BackNavigationContext';
@@ -11,6 +12,7 @@ import BottomNav from './components/BottomNav';
 import NotificationsModal from './components/NotificationsModal';
 import Toast from './components/Toast';
 import Auth from './pages/Auth';
+import GroupSetup from './pages/GroupSetup';
 import GamesList from './pages/GamesList';
 import VaquinhaList from './pages/VaquinhaList';
 import PaymentsList from './pages/PaymentsList';
@@ -18,8 +20,33 @@ import Profile from './pages/Profile';
 
 const HOME_ROUTE = '/jogos';
 
+const LoadingScreen = () => (
+  <div
+    className="app-shell auth-shell"
+    style={{ alignItems: 'center', gap: 14, textAlign: 'center' }}
+  >
+    <div
+      style={{
+        width: 64,
+        height: 64,
+        borderRadius: 18,
+        background: 'linear-gradient(145deg, rgba(57, 255, 20, 0.22), rgba(17, 26, 17, 0.95))',
+        border: '1.5px solid rgba(57, 255, 20, 0.4)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Loader2 size={30} color="#39ff14" className="spin" />
+    </div>
+    <p style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600 }}>
+      Conectando ao Pelada FC...
+    </p>
+  </div>
+);
+
 const AppContent = () => {
-  const { currentUser, currentGroup } = useAppContext();
+  const { authLoading, authUser, currentUser, currentGroup } = useAppContext();
   const { showToast } = useToast();
   const { consumeTopHandler } = useBackNavigation();
   const location = useLocation();
@@ -27,10 +54,11 @@ const AppContent = () => {
 
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
-  // Track visited tabs inside the app for natural back navigation
   const routeStackRef = useRef([HOME_ROUTE]);
   const isPoppingRef = useRef(false);
   const lastBackOnRootRef = useRef(0);
+
+  const isInGroup = Boolean(authUser && currentUser && currentGroup);
 
   useEffect(() => {
     document.title = currentGroup?.name
@@ -38,14 +66,12 @@ const AppContent = () => {
       : 'Pelada FC — Gestão do Futebol';
   }, [currentGroup?.name]);
 
-  // Reset route stack when user signs in/out
   useEffect(() => {
     routeStackRef.current = [HOME_ROUTE];
-  }, [currentUser?.id]);
+  }, [currentUser?.id, currentGroup?.id]);
 
-  // Keep in-app tab history stack updated & reset scroll cleanly
   useEffect(() => {
-    if (!currentUser) return;
+    if (!isInGroup) return;
     const path = location.pathname || HOME_ROUTE;
     if (isPoppingRef.current) {
       isPoppingRef.current = false;
@@ -59,9 +85,8 @@ const AppContent = () => {
       }
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [location.pathname, currentUser]);
+  }, [location.pathname, isInGroup]);
 
-  // Close Notifications drawer on back press
   useBackHandler(notificationsOpen, () => {
     setNotificationsOpen(false);
     return true;
@@ -75,15 +100,12 @@ const AppContent = () => {
     setNotificationsOpen(false);
   }, []);
 
-  // Central hardware/gesture back dispatcher invoked by Android MainActivity
   const handleHardwareBack = useCallback(() => {
-    // 1. Close active modal, sheet, edit form, or sub-tab filter first
     if (consumeTopHandler()) {
       return 'handled';
     }
 
-    // 2. If logged in, navigate back through visited tabs before ever reaching home
-    if (currentUser) {
+    if (isInGroup) {
       const stack = routeStackRef.current;
       if (stack.length > 1) {
         stack.pop();
@@ -101,7 +123,6 @@ const AppContent = () => {
       }
     }
 
-    // 3. Already at root screen: require double-back within 2s to minimize cleanly
     const now = Date.now();
     if (now - lastBackOnRootRef.current < 2000) {
       lastBackOnRootRef.current = 0;
@@ -111,9 +132,8 @@ const AppContent = () => {
     lastBackOnRootRef.current = now;
     showToast('Pressione voltar novamente para sair', 'info', 2000);
     return 'handled';
-  }, [consumeTopHandler, currentUser, location.pathname, navigate, showToast]);
+  }, [consumeTopHandler, isInGroup, location.pathname, navigate, showToast]);
 
-  // Expose back handler to native Android OnBackPressedDispatcher & Escape key
   useEffect(() => {
     window.__peladaHandleBack = handleHardwareBack;
 
@@ -132,11 +152,29 @@ const AppContent = () => {
     };
   }, [handleHardwareBack, consumeTopHandler]);
 
-  if (!currentUser) {
+  if (authLoading) {
+    return (
+      <>
+        <Toast />
+        <LoadingScreen />
+      </>
+    );
+  }
+
+  if (!authUser) {
     return (
       <>
         <Toast />
         <Auth />
+      </>
+    );
+  }
+
+  if (!currentGroup) {
+    return (
+      <>
+        <Toast />
+        <GroupSetup />
       </>
     );
   }

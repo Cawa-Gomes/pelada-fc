@@ -103,7 +103,7 @@ const GamesList = () => {
     setShowCreateModal(true);
   };
 
-  const handleCreateGame = (e) => {
+  const handleCreateGame = async (e) => {
     e.preventDefault();
     setFormError('');
     if (!date || !time) {
@@ -124,15 +124,17 @@ const GamesList = () => {
       parsedPrice = val;
     }
 
-    addGame({
+    const createdId = await addGame({
       date,
       time,
       location: location.trim(),
       notes: notes.trim(),
       pricePerPlayer: parsedPrice,
     });
-    setShowCreateModal(false);
-    setTab(isGamePast(date, time) ? 'history' : 'upcoming');
+    if (createdId) {
+      setShowCreateModal(false);
+      setTab(isGamePast(date, time) ? 'history' : 'upcoming');
+    }
   };
 
   return (

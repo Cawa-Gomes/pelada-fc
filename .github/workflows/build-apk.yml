@@ -50,10 +50,13 @@ jobs:
       - name: Instalar dependências do projeto
         run: npm install --no-audit --no-fund
 
-      - name: Instalar Capacitor Android
-        run: npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Instalar Capacitor CLI e Android
+        run: npm install --no-audit --no-fund @capacitor/cli@7 @capacitor/android@7
 
       - name: Gerar build de produção (Vite)
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run build
 
       - name: Criar e sincronizar projeto Android (Capacitor)

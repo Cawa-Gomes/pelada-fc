@@ -36,7 +36,13 @@ export function generateGroupCode(existingCodes = []) {
 }
 
 export function buildInviteUrl(groupCode) {
-  if (typeof window === 'undefined') return `?convite=${groupCode}`;
+  if (!groupCode) return '';
+  if (typeof window === 'undefined') return `com.peladafc.app://convite/${groupCode}`;
+  const isCapacitorHost =
+    window.location.hostname === 'localhost' && window.location.protocol === 'https:';
+  if (isCapacitorHost || window.Capacitor?.isNativePlatform?.()) {
+    return `com.peladafc.app://convite/${groupCode}`;
+  }
   const url = new URL(window.location.origin + window.location.pathname);
   url.searchParams.set('convite', groupCode);
   return url.toString();

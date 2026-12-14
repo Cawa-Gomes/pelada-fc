@@ -107,7 +107,7 @@ const VaquinhaList = () => {
     setShowCreateModal(true);
   };
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
     setCreateError('');
     if (!name.trim()) {
@@ -120,13 +120,15 @@ const VaquinhaList = () => {
       return;
     }
 
-    addCaixinha({
+    const created = await addCaixinha({
       name: name.trim(),
       target: parsed,
       description: description.trim(),
     });
-    setShowCreateModal(false);
-    setFilter('all');
+    if (created) {
+      setShowCreateModal(false);
+      setFilter('all');
+    }
   };
 
   const openFundModal = (caixinha) => {
@@ -136,7 +138,7 @@ const VaquinhaList = () => {
     setContribError('');
   };
 
-  const handleAddContribution = (e) => {
+  const handleAddContribution = async (e) => {
     e.preventDefault();
     setContribError('');
     const parsed = parseCurrencyInput(contribAmount);
@@ -145,12 +147,12 @@ const VaquinhaList = () => {
       return;
     }
 
-    const result = addContribution(fundTarget.id, {
+    const result = await addContribution(fundTarget.id, {
       amount: parsed,
       note: contribNote.trim(),
     });
 
-    if (result.ok) {
+    if (result?.ok) {
       if (result.justCompleted) {
         fireGoalConfetti();
       }

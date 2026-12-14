@@ -214,6 +214,18 @@ if (fs.existsSync(manifestPath)) {
       '<activity\n            android:windowSoftInputMode="adjustResize"'
     );
   }
+  if (!manifest.includes('android:scheme="com.peladafc.app"')) {
+    const deepLinkFilter = [
+      '            <intent-filter>',
+      '                <action android:name="android.intent.action.VIEW" />',
+      '                <category android:name="android.intent.category.DEFAULT" />',
+      '                <category android:name="android.intent.category.BROWSABLE" />',
+      '                <data android:scheme="com.peladafc.app" />',
+      '            </intent-filter>',
+      '        </activity>',
+    ].join('\n');
+    manifest = manifest.replace('</activity>', deepLinkFilter);
+  }
   fs.writeFileSync(manifestPath, manifest, 'utf8');
   console.log('Patched AndroidManifest.xml');
 }

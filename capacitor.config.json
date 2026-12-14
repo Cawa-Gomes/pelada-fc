@@ -3,10 +3,15 @@
   "appName": "Pelada FC",
   "webDir": "dist",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
   },
   "android": {
     "backgroundColor": "#0a0f0a",
     "allowMixedContent": true
+  },
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#0a0f0a"
   }
 }
